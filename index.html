@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>CPU Scheduling Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-in">
+      <div>
+        <span class="eyebrow"><span class="dot"></span> OPERATING SYSTEMS · INTERACTIVE LAB</span>
+        <h1>CPU Scheduling<br><span class="grad">Simulator</span></h1>
+        <p>Add your own processes, pick an algorithm, and watch the CPU schedule them — Gantt chart, ready queue, waiting time and turnaround time, all calculated live.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn primary" id="heroRun" type="button">▶ Run simulation</button>
+        <a class="btn" href="#compare" style="text-decoration:none">Compare all 6</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ============ CONTROLS ============ -->
+    <section class="panel" aria-label="Simulation controls">
+      <div class="step"><span class="n">1</span><h2>Choose algorithm</h2></div>
+      <div class="algos" id="algoPicker"></div>
+      <div class="algo-desc" id="algoDesc"></div>
+      <div class="quantum" id="quantumBox">
+        <label for="quantum">Time quantum<small>Max CPU time per turn</small></label>
+        <input type="number" id="quantum" value="2" min="1" max="50" step="1">
+      </div>
+
+      <div class="step"><span class="n">2</span><h2>Try a preset</h2></div>
+      <div class="presets" id="presets"></div>
+
+      <div class="step"><span class="n">3</span><h2>Your processes</h2><span class="hint" id="procCount"></span></div>
+      <div class="proc-head"><span>Process</span><span>Arrival</span><span>Burst</span><span>Priority</span><span></span></div>
+      <div id="procList"></div>
+      <div class="row-actions">
+        <button class="btn" id="addProc" type="button">＋ Add process</button>
+        <button class="btn" id="randomProc" type="button">⚄ Random set</button>
+      </div>
+
+      <button class="btn primary run" id="runBtn" type="button">▶ Simulate</button>
+      <p class="note">Lower priority number = higher priority. Results update instantly whenever you change anything.</p>
+    </section>
+
+    <!-- ============ STAGE ============ -->
+    <section class="panel" aria-label="Simulation result">
+      <div class="stage-head">
+        <h2 id="stageTitle">Result</h2>
+        <span class="badge" id="stageBadge"></span>
+        <span class="clock">time <b id="clock">0</b> / <span id="clockMax">0</span></span>
+      </div>
+
+      <div class="cpu-row">
+        <div class="cpu" id="cpuCard">
+          <div class="lbl">CPU RUNNING</div>
+          <div class="now" id="cpuNow">—</div>
+          <div class="rem" id="cpuRem">press play</div>
+        </div>
+        <div class="queue">
+          <div class="lbl">READY QUEUE →</div>
+          <div class="chips" id="queueChips"></div>
+        </div>
+      </div>
+
+      <div class="gantt-wrap">
+        <div class="gantt-lbl"><b>Gantt chart</b><span id="ganttSpan"></span></div>
+        <div class="gantt" id="gantt"></div>
+        <div class="axis" id="axis"></div>
+      </div>
+
+      <div class="playback">
+        <button class="pbtn" id="restartBtn" type="button" aria-label="Restart playback">↺</button>
+        <button class="pbtn" id="stepBack" type="button" aria-label="Step back">‹</button>
+        <button class="pbtn main" id="playBtn" type="button">▶ Play</button>
+        <button class="pbtn" id="stepFwd" type="button" aria-label="Step forward">›</button>
+        <input type="range" id="scrub" min="0" max="0" step="1" value="0" aria-label="Scrub timeline">
+        <div class="speed" id="speedBox">
+          <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <div class="tbl-wrap">
+        <div class="gantt-lbl"><b>Output table</b><span>all times in units</span></div>
+        <table id="resultTable">
+          <colgroup><col style="width:17%"><col><col><col><col style="width:16%"><col><col></colgroup>
+          <thead><tr>
+            <th><span class="full">Process</span><span class="short">Proc</span></th>
+            <th title="Arrival time"><span class="full">Arrival</span><span class="short">Arr</span></th>
+            <th title="Burst time">Burst</th>
+            <th title="Completion time">Finish</th>
+            <th title="Turnaround time"><span class="full">Turnaround</span><span class="short">TAT</span></th>
+            <th title="Waiting time"><span class="full">Waiting</span><span class="short">Wait</span></th>
+            <th title="Response time"><span class="full">Response</span><span class="short">Resp</span></th>
+          </tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div class="exports">
+        <button class="btn" id="csvBtn" type="button">⬇ Export CSV</button>
+        <button class="btn" id="copyBtn" type="button">⧉ Copy summary</button>
+        <button class="btn" id="htmlBtn" type="button">⬇ Download for GitHub</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ COMPARE ============ -->
+  <section class="panel compare" id="compare" aria-label="Compare algorithms">
+    <h2>Which algorithm wins on your processes?</h2>
+    <p class="sub">Same processes, all six algorithms. Bars show <b>average waiting time</b> — shorter is better. <span id="compareNote"></span></p>
+    <div id="compareList"></div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section class="panel learn" aria-label="Learn the algorithms">
+    <h2>The formulas behind the numbers</h2>
+    <p class="sub">These are what examiners ask for — and exactly what this simulator computes.</p>
+    <div class="formulas">
+      <span class="formula"><b>Turnaround</b> = Finish − Arrival</span>
+      <span class="formula"><b>Waiting</b> = Turnaround − Burst</span>
+      <span class="formula"><b>Response</b> = First start − Arrival</span>
+      <span class="formula"><b>CPU use</b> = Busy ÷ Total time</span>
+    </div>
+    <div id="learnList"></div>
+  </section>
+
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
